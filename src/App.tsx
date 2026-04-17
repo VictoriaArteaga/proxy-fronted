@@ -1,121 +1,44 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import Dashboard from './components/dashboard/Dashboard'
+import LogsTable from './components/logs/LogsTable'
+import LogFilters from './components/logs/LogFilters'
+import SimulateLoadButton from './components/controls/SimulateLoadButton'
+import useMetrics from './hooks/useMetrics'
+import useLogs from './hooks/useLogs'
+import type { LogFilters as LogFiltersType } from './types'
 
-function App() {
-  const [count, setCount] = useState(0)
+// Stable reference so polling doesn't restart on every render
+const CHART_FILTERS: LogFiltersType = { page: 0, size: 150 }
+
+export default function App() {
+  const [filters, setFilters] = useState<LogFiltersType>({ page: 0, size: 20 })
+  const { summary, refresh: refreshMetrics } = useMetrics()
+  const { data: logsData, refresh: refreshLogs } = useLogs(filters)
+  const { data: chartLogs, refresh: refreshChart } = useLogs(CHART_FILTERS)
+
+  const handleSimulated = () => {
+    refreshMetrics()
+    refreshLogs()
+    refreshChart()
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <div className="app">
+      <header className="app-header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+          <h1>Panel de Monitoreo del Proxy</h1>
+          <p className="subtitle">Observabilidad en tiempo real</p>
         </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <SimulateLoadButton onDone={handleSimulated} />
+      </header>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <main className="app-main">
+        <Dashboard summary={summary} recentLogs={chartLogs.content} />
+        <section>
+          <LogFilters filters={filters} setFilters={setFilters} />
+          <LogsTable data={logsData} setFilters={setFilters} />
+        </section>
+      </main>
+    </div>
   )
 }
-
-export default App
